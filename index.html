@@ -126,6 +126,23 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .skeleton{height:84px;border-radius:var(--r);margin-bottom:12px;background:linear-gradient(90deg,#ECEAE4 0%,#F6F5F1 50%,#ECEAE4 100%);background-size:200% 100%;animation:sh 1.2s infinite}
 @keyframes sh{to{background-position:-200% 0}}
 
+/* lock screen */
+.lock{min-height:80vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px 8px}
+.lock .em{width:76px;height:76px;border-radius:24px;background:var(--accent-soft);display:grid;place-items:center;font-size:36px;margin-bottom:18px;animation:float 3s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-6px)}}
+.lock h1{margin:0;font-size:24px;font-weight:800}
+.lock p{color:var(--muted);font-weight:600;font-size:14px;margin:8px 0 22px;max-width:300px}
+.lock form{width:100%;max-width:340px}
+.lock input{width:100%;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:14px 16px;font:inherit;font-size:16px;font-weight:700;letter-spacing:.04em;text-align:center;outline:none;color:var(--ink);transition:border-color .2s,box-shadow .2s}
+.lock input:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.lock .btn{width:100%;margin-top:10px}
+.lock .err{color:#B33A3A;font-size:13px;font-weight:700;min-height:18px;margin-top:10px}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.hero-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.lockbtn{width:40px;height:40px;border-radius:14px;background:var(--card);box-shadow:var(--shadow);display:grid;place-items:center;color:var(--muted);flex:none;margin-top:6px}
+.lockbtn:active{transform:scale(.92)}
+
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -198,7 +215,8 @@ function renderHome(back){
   const replied = all.filter(b => statuses[b.id] === 2).length;
   app.innerHTML = `
     <div class="screen ${back?'back':''}">
-      <div class="hero rise"><small>Обновлено ${esc(DATA.updated||'')}</small><h1>Подборки бизнесов</h1></div>
+      <div class="hero rise hero-row"><div><small>Обновлено ${esc(DATA.updated||'')}</small><h1>Подборки бизнесов</h1></div>
+        <button class="lockbtn" data-lock aria-label="Заблокировать"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button></div>
       <div class="stats">
         <div class="stat rise" style="--i:1"><b>${all.length}</b><span>бизнесов</span></div>
         <div class="stat rise" style="--i:2"><b>${sent}</b><span>написал</span></div>
@@ -278,6 +296,7 @@ app.addEventListener('click', async e=>{
   const coll = e.target.closest('[data-coll]');
   if (coll){ haptic(); query=''; filter='all'; return renderCollection(coll.dataset.coll); }
   if (e.target.closest('[data-back]')){ haptic(); return renderHome(true); }
+  if (e.target.closest('[data-lock]')){ haptic('medium'); kv.remove('pw'); DATA = null; return renderLock(); }
 
   const chip = e.target.closest('[data-filter]');
   if (chip){ haptic(); filter = chip.dataset.filter; app.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on', c===chip)); return renderList(); }
@@ -327,10 +346,70 @@ const sdkReady = new Promise(resolve=>{
   document.head.appendChild(s);
   setTimeout(resolve, 2500);
 });
-const dataReady = fetch('data.json?v=' + Date.now(), {cache:'no-store'}).then(r=>r.json());
+const encReady = fetch('data.enc.json?v=' + Date.now(), {cache:'no-store'}).then(r=>r.json());
 
-Promise.all([dataReady, sdkReady])
-  .then(([d])=>{ initTelegram(); DATA = d; store.get(s=>{ statuses = s||{}; renderHome(); }); })
+/* ---------- шифрование: PBKDF2-SHA256 → AES-256-GCM (как в tools/encrypt.mjs) ---------- */
+let ENC = null;
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function decrypt(enc, password){
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({name:'PBKDF2', salt:b64(enc.salt), iterations:enc.iter, hash:'SHA-256'},
+    base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  const plain = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64(enc.iv)}, key, b64(enc.ct));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
+/* хранилище пароля: облако Telegram (личное для тебя и этого бота) + localStorage */
+const cloudOk = () => tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9');
+const kv = {
+  get(k){ return new Promise(res=>{
+    let local = null; try { local = localStorage.getItem(k); } catch(e){}
+    if (cloudOk()) tg.CloudStorage.getItem(k, (err,v)=>res(v || local)); else res(local);
+  });},
+  set(k,v){ try{ localStorage.setItem(k,v);}catch(e){} if (cloudOk()) tg.CloudStorage.setItem(k,v); },
+  remove(k){ try{ localStorage.removeItem(k);}catch(e){} if (cloudOk()) tg.CloudStorage.removeItem(k); }
+};
+
+function openWith(d){ DATA = d; store.get(s=>{ statuses = s||{}; renderHome(); }); }
+
+function renderLock(){
+  if (tg && tg.BackButton) tg.BackButton.hide();
+  app.innerHTML = `
+    <div class="screen lock">
+      <div class="em">🔒</div>
+      <h1>Подборки закрыты</h1>
+      <p>Введи пароль один раз — он запомнится в твоём Telegram.</p>
+      <form id="lockForm" autocomplete="off">
+        <input id="pw" type="password" placeholder="Пароль" autocapitalize="off" spellcheck="false">
+        <button class="btn primary" type="submit">Открыть</button>
+        <div class="err" id="err"></div>
+      </form>
+    </div>`;
+  const form = document.getElementById('lockForm'), input = document.getElementById('pw'), err = document.getElementById('err');
+  form.addEventListener('submit', async e=>{
+    e.preventDefault();
+    const pw = input.value.trim(); if (!pw) return;
+    err.textContent = 'Проверяю…';
+    try {
+      const d = await decrypt(ENC, pw);
+      kv.set('pw', pw);
+      try{ tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('success'); }catch(_){}
+      openWith(d);
+    } catch(_){
+      err.textContent = 'Неверный пароль';
+      try{ tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('error'); }catch(_){}
+      form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake');
+    }
+  });
+}
+
+Promise.all([encReady, sdkReady])
+  .then(async ([enc])=>{
+    initTelegram(); ENC = enc;
+    const saved = await kv.get('pw');
+    if (saved) { try { return openWith(await decrypt(ENC, saved)); } catch(_){ kv.remove('pw'); } }
+    renderLock();
+  })
   .catch(()=>{ app.innerHTML = '<div class="empty"><div class="big">⚠️</div>Не удалось загрузить данные</div>'; });
 </script>
 </body>
