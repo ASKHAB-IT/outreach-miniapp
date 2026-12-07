@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Подборки бизнесов</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F5F4F0;
+  --card:#FFFFFF;
+  --ink:#1E2124;
+  --muted:#7A7F87;
+  --line:#ECEAE4;
+  --accent:#2E8B74;
+  --accent-soft:#E4F3EE;
+  --accent-ink:#1D6553;
+  --warn-soft:#FFF2E2;
+  --warn-ink:#A65E12;
+  --shadow:0 1px 2px rgba(30,33,36,.04),0 6px 20px rgba(30,33,36,.06);
+  --r:20px;
+  color-scheme:light;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Manrope,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;overflow-x:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+
+.app{max-width:640px;margin:0 auto;padding:20px 16px 48px;position:relative}
+.screen{animation:screenIn .45s cubic-bezier(.2,.8,.2,1) both}
+.screen.back{animation:screenBack .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes screenIn{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes screenBack{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+.rise{animation:rise .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 55ms)}
+
+/* header */
+.hero{padding:8px 4px 18px}
+.hero small{color:var(--muted);font-weight:600;font-size:13px;letter-spacing:.02em}
+.hero h1{margin:4px 0 0;font-size:28px;font-weight:800;letter-spacing:-.02em}
+.topbar{display:flex;align-items:center;gap:10px;padding:4px 0 16px}
+.backbtn{width:40px;height:40px;border-radius:14px;background:var(--card);box-shadow:var(--shadow);display:grid;place-items:center;transition:transform .2s}
+.backbtn:active{transform:scale(.92)}
+.topbar h2{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em;line-height:1.2}
+.topbar .sub{color:var(--muted);font-size:13px;font-weight:600}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.stat{background:var(--card);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow)}
+.stat b{display:block;font-size:22px;font-weight:800}
+.stat span{color:var(--muted);font-size:12px;font-weight:600}
+
+/* collections */
+.coll{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border-radius:var(--r);padding:16px;margin-bottom:12px;box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s}
+.coll:active{transform:scale(.98)}
+.coll .em{width:52px;height:52px;border-radius:16px;background:var(--accent-soft);display:grid;place-items:center;font-size:26px;flex:none}
+.coll .t{font-weight:700;font-size:16px}
+.coll .n{color:var(--muted);font-size:13px;font-weight:600;margin-top:2px}
+.coll .bar{height:6px;background:var(--line);border-radius:6px;margin-top:10px;overflow:hidden}
+.coll .bar i{display:block;height:100%;background:var(--accent);border-radius:6px;width:0;transition:width .9s cubic-bezier(.2,.8,.2,1) .2s}
+.coll .grow{flex:1;min-width:0}
+.coll .chev{color:#C2C0BA;flex:none}
+
+/* search + filters */
+.search{position:relative;margin-bottom:12px}
+.search input{width:100%;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:13px 14px 13px 42px;font:inherit;font-size:15px;outline:none;transition:border-color .2s,box-shadow .2s;color:var(--ink)}
+.search input:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.filters{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 14px;border-radius:999px;background:var(--card);font-size:13px;font-weight:700;color:var(--muted);box-shadow:var(--shadow);transition:all .25s}
+.chip.on{background:var(--ink);color:#fff}
+
+/* business card */
+.biz{background:var(--card);border-radius:var(--r);padding:16px;margin-bottom:14px;box-shadow:var(--shadow);transition:opacity .3s}
+.biz.done{opacity:.72}
+.biz-head{display:flex;gap:10px;align-items:flex-start}
+.biz-head .grow{flex:1;min-width:0}
+.biz-name{font-size:17px;font-weight:800;line-height:1.25;letter-spacing:-.01em}
+.biz-meta{color:var(--muted);font-size:13px;font-weight:600;margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 10px}
+.biz-meta .star{color:#E0A100}
+.status{flex:none;padding:6px 10px;border-radius:10px;font-size:12px;font-weight:800;transition:all .25s;white-space:nowrap}
+.status.s0{background:var(--line);color:var(--muted)}
+.status.s1{background:var(--accent-soft);color:var(--accent-ink)}
+.status.s2{background:#E5EEFF;color:#2D5BC7}
+.status.s3{background:#FCE9E9;color:#B33A3A}
+.status:active{transform:scale(.92)}
+
+.row{display:flex;align-items:center;gap:8px;margin-top:12px}
+.field{flex:1;min-width:0;background:var(--bg);border-radius:14px;padding:10px 12px}
+.field label{display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.field div{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.copy{width:44px;height:44px;border-radius:14px;background:var(--accent-soft);color:var(--accent-ink);display:grid;place-items:center;flex:none;position:relative;transition:transform .15s,background .25s}
+.copy:active{transform:scale(.88)}
+.copy svg{transition:transform .3s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+.copy .ok{position:absolute;opacity:0;transform:scale(.3)}
+.copy.copied{background:var(--accent);color:#fff}
+.copy.copied .ic{opacity:0;transform:scale(.3)}
+.copy.copied .ok{opacity:1;transform:scale(1)}
+
+.gaps{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.gap{background:var(--warn-soft);color:var(--warn-ink);font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px}
+
+.pitch{margin-top:12px;background:linear-gradient(180deg,#FBFAF7,#F7F6F2);border:1px solid var(--line);border-radius:16px;padding:14px;position:relative}
+.pitch label{display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.pitch p{margin:0;font-size:14.5px;line-height:1.55;white-space:pre-wrap;max-height:110px;overflow:hidden;transition:max-height .5s cubic-bezier(.2,.8,.2,1);-webkit-mask-image:linear-gradient(#000 70%,transparent)}
+.pitch.open p{max-height:900px;-webkit-mask-image:none}
+.pitch .more{margin-top:8px;font-size:13px;font-weight:700;color:var(--accent-ink)}
+
+.actions{display:grid;grid-template-columns:1fr auto auto;gap:8px;margin-top:12px}
+.btn{height:46px;border-radius:14px;font-weight:800;font-size:14.5px;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,background .25s}
+.btn:active{transform:scale(.96)}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.primary.copied{background:var(--accent-ink)}
+.btn.ghost{background:var(--bg);width:46px;color:var(--ink);text-decoration:none}
+.btn.ghost.wa{color:#1FA855}
+
+.empty{text-align:center;color:var(--muted);padding:48px 16px;font-weight:600}
+.empty .big{font-size:44px;margin-bottom:8px}
+.note{background:var(--card);border-radius:16px;padding:12px 14px;color:var(--muted);font-size:13px;font-weight:600;margin-bottom:14px;box-shadow:var(--shadow)}
+
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,30px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:all .35s cubic-bezier(.2,.8,.2,1);z-index:10;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+.skeleton{height:84px;border-radius:var(--r);margin-bottom:12px;background:linear-gradient(90deg,#ECEAE4 0%,#F6F5F1 50%,#ECEAE4 100%);background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+let tg = null;
+function initTelegram(){
+  tg = window.Telegram && window.Telegram.WebApp;
+  if (!tg || !tg.initData && !tg.platform) return;
+  tg.ready(); tg.expand();
+  try { tg.setHeaderColor('#F5F4F0'); tg.setBackgroundColor('#F5F4F0'); } catch(e){}
+  if (tg.BackButton) tg.BackButton.onClick(()=>{ haptic(); renderHome(true); });
+}
+
+const STATUSES = ['Не писал','Написал','Ответил','Отказ'];
+const app = document.getElementById('app');
+let DATA = null, statuses = {}, current = null, filter = 'all', query = '';
+
+/* ---------- storage: Telegram CloudStorage (синхронизируется между устройствами) + localStorage ---------- */
+const store = {
+  get(cb){
+    let local = {};
+    try { local = JSON.parse(localStorage.getItem('statuses') || '{}'); } catch(e){}
+    if (tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9')) {
+      tg.CloudStorage.getItem('statuses', (err, val) => {
+        try { cb(val ? JSON.parse(val) : local); } catch(e){ cb(local); }
+      });
+    } else cb(local);
+  },
+  set(obj){
+    const s = JSON.stringify(obj);
+    try { localStorage.setItem('statuses', s); } catch(e){}
+    if (tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9')) tg.CloudStorage.setItem('statuses', s);
+  }
+};
+
+/* ---------- helpers ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const digits = p => String(p||'').replace(/\D/g,'').replace(/^8(?=\d{10}$)/,'7');
+function haptic(type='light'){ try{ tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(type);}catch(e){} }
+let toastT;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('show'), 1600);
+}
+async function copyText(text){
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch(e){
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch(_){}
+    ta.remove(); return ok;
+  }
+}
+const ICON_COPY = '<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="3"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>';
+const ICON_OK = '<svg class="ok" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const copyBtn = (key, label) => `<button class="copy" data-copy="${key}" aria-label="${label}">${ICON_COPY}${ICON_OK}</button>`;
+
+/* ---------- screens ---------- */
+function renderHome(back){
+  current = null;
+  if (tg && tg.BackButton) tg.BackButton.hide();
+  const all = DATA.collections.flatMap(c=>c.businesses);
+  const sent = all.filter(b => (statuses[b.id]||0) > 0).length;
+  const replied = all.filter(b => statuses[b.id] === 2).length;
+  app.innerHTML = `
+    <div class="screen ${back?'back':''}">
+      <div class="hero rise"><small>Обновлено ${esc(DATA.updated||'')}</small><h1>Подборки бизнесов</h1></div>
+      <div class="stats">
+        <div class="stat rise" style="--i:1"><b>${all.length}</b><span>бизнесов</span></div>
+        <div class="stat rise" style="--i:2"><b>${sent}</b><span>написал</span></div>
+        <div class="stat rise" style="--i:3"><b>${replied}</b><span>ответили</span></div>
+      </div>
+      ${DATA.collections.length ? DATA.collections.map((c,i)=>{
+        const n = c.businesses.length, d = c.businesses.filter(b=>(statuses[b.id]||0)>0).length;
+        return `<button class="coll rise" style="--i:${i+4}" data-coll="${esc(c.id)}">
+          <div class="em">${esc(c.emoji||'📁')}</div>
+          <div class="grow"><div class="t">${esc(c.title)}</div><div class="n">${n} ${plural(n,'бизнес','бизнеса','бизнесов')} · написал ${d}</div>
+          <div class="bar"><i data-w="${n?Math.round(d/n*100):0}"></i></div></div>
+          <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+        </button>`;}).join('') : `<div class="empty"><div class="big">📭</div>Пока пусто. Попроси Claude добавить бизнесы.</div>`}
+    </div>`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>app.querySelectorAll('.bar i').forEach(i=>i.style.width=i.dataset.w+'%')));
+  window.scrollTo(0,0);
+}
+
+function renderCollection(id){
+  const c = DATA.collections.find(x=>x.id===id); if(!c) return renderHome(true);
+  current = c;
+  if (tg && tg.BackButton) tg.BackButton.show();
+  app.innerHTML = `
+    <div class="screen">
+      <div class="topbar">
+        <button class="backbtn" data-back aria-label="Назад"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <div><h2>${esc(c.emoji||'')} ${esc(c.title)}</h2><div class="sub">${c.businesses.length} ${plural(c.businesses.length,'бизнес','бизнеса','бизнесов')}</div></div>
+      </div>
+      ${c.note?`<div class="note">${esc(c.note)}</div>`:''}
+      <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="q" placeholder="Поиск по названию" value="${esc(query)}"></div>
+      <div class="filters">
+        ${[['all','Все'],['0','Не писал'],['1','Написал'],['2','Ответил'],['3','Отказ']].map(([k,l])=>`<button class="chip ${filter===k?'on':''}" data-filter="${k}">${l}</button>`).join('')}
+      </div>
+      <div id="list"></div>
+    </div>`;
+  document.getElementById('q').addEventListener('input', e=>{ query = e.target.value; renderList(); });
+  renderList();
+  window.scrollTo(0,0);
+}
+
+function renderList(){
+  const list = document.getElementById('list'); if(!list) return;
+  const q = query.trim().toLowerCase();
+  const items = current.businesses.filter(b =>
+    (filter==='all' || String(statuses[b.id]||0)===filter) &&
+    (!q || (b.name+' '+(b.category||'')+' '+(b.address||'')).toLowerCase().includes(q)));
+  if (!items.length){ list.innerHTML = `<div class="empty"><div class="big">🔍</div>Ничего не найдено</div>`; return; }
+  list.innerHTML = items.map((b,i)=>{
+    const s = statuses[b.id]||0, wa = digits(b.phone);
+    return `<article class="biz rise ${s===3?'done':''}" style="--i:${Math.min(i,8)}" data-id="${esc(b.id)}">
+      <div class="biz-head"><div class="grow">
+        <div class="biz-name">${esc(b.name)}</div>
+        <div class="biz-meta">${b.category?`<span>${esc(b.category)}</span>`:''}${b.rating?`<span><span class="star">★</span> ${esc(b.rating)}${b.reviews?` · ${esc(b.reviews)} отз.`:''}</span>`:''}${b.address?`<span>${esc(b.address)}</span>`:''}</div>
+      </div><button class="status s${s}" data-status>${STATUSES[s]}</button></div>
+
+      <div class="row"><div class="field"><label>Название</label><div>${esc(b.name)}</div></div>${copyBtn('name','Скопировать название')}</div>
+      <div class="row"><div class="field"><label>Телефон</label><div>${esc(b.phone||'—')}</div></div>${b.phone?copyBtn('phone','Скопировать номер'):''}</div>
+
+      ${(b.gaps&&b.gaps.length)?`<div class="gaps">${b.gaps.map(g=>`<span class="gap">${esc(g)}</span>`).join('')}</div>`:''}
+
+      <div class="pitch"><label>Что написать</label><p>${esc(b.pitch)}</p>${b.pitch&&b.pitch.length>220?'<button class="more" data-more>Показать полностью</button>':''}</div>
+
+      <div class="actions">
+        <button class="btn primary" data-copy="pitch">Скопировать текст</button>
+        ${wa?`<a class="btn ghost wa" href="https://wa.me/${wa}" data-ext aria-label="Открыть WhatsApp"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></a>`:''}
+        ${b.mapUrl?`<a class="btn ghost" href="${esc(b.mapUrl)}" data-ext aria-label="Открыть на Яндекс.Картах"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></a>`:''}
+      </div>
+    </article>`;
+  }).join('');
+}
+
+function plural(n,a,b,c){ n=Math.abs(n)%100; const n1=n%10; if(n>10&&n<20)return c; if(n1>1&&n1<5)return b; if(n1===1)return a; return c; }
+
+/* ---------- events ---------- */
+app.addEventListener('click', async e=>{
+  const coll = e.target.closest('[data-coll]');
+  if (coll){ haptic(); query=''; filter='all'; return renderCollection(coll.dataset.coll); }
+  if (e.target.closest('[data-back]')){ haptic(); return renderHome(true); }
+
+  const chip = e.target.closest('[data-filter]');
+  if (chip){ haptic(); filter = chip.dataset.filter; app.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on', c===chip)); return renderList(); }
+
+  const card = e.target.closest('.biz'); if(!card) return;
+  const b = current.businesses.find(x=>x.id===card.dataset.id);
+
+  const ext = e.target.closest('[data-ext]');
+  if (ext){ e.preventDefault(); if (tg && tg.openLink) tg.openLink(ext.href); else window.open(ext.href,'_blank'); return; }
+
+  if (e.target.closest('[data-more]')){
+    const p = card.querySelector('.pitch'); p.classList.toggle('open');
+    e.target.textContent = p.classList.contains('open') ? 'Свернуть' : 'Показать полностью'; return;
+  }
+
+  const st = e.target.closest('[data-status]');
+  if (st){
+    const s = ((statuses[b.id]||0)+1) % STATUSES.length;
+    statuses[b.id] = s; store.set(statuses); haptic('medium');
+    st.className = 'status s'+s; st.textContent = STATUSES[s];
+    card.classList.toggle('done', s===3);
+    return;
+  }
+
+  const cp = e.target.closest('[data-copy]');
+  if (cp){
+    const key = cp.dataset.copy;
+    const ok = await copyText(b[key] || '');
+    try{ tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred(ok?'success':'error'); }catch(_){}
+    toast(ok ? ({name:'Название скопировано',phone:'Номер скопирован',pitch:'Текст скопирован'}[key]) : 'Не удалось скопировать');
+    if (ok){
+      cp.classList.add('copied');
+      const orig = cp.classList.contains('btn') ? cp.textContent : null;
+      if (orig) cp.textContent = 'Скопировано ✓';
+      setTimeout(()=>{ cp.classList.remove('copied'); if(orig) cp.textContent = orig; }, 1400);
+    }
+  }
+});
+/* ---------- start ---------- */
+app.innerHTML = '<div class="hero"><h1>Подборки бизнесов</h1></div>' + '<div class="skeleton"></div>'.repeat(3);
+
+// SDK Telegram грузим без блокировки страницы; если не загрузился за 2.5 с — работаем как обычный сайт
+const sdkReady = new Promise(resolve=>{
+  const s = document.createElement('script');
+  s.src = 'https://telegram.org/js/telegram-web-app.js';
+  s.onload = s.onerror = resolve;
+  document.head.appendChild(s);
+  setTimeout(resolve, 2500);
+});
+const dataReady = fetch('data.json?v=' + Date.now(), {cache:'no-store'}).then(r=>r.json());
+
+Promise.all([dataReady, sdkReady])
+  .then(([d])=>{ initTelegram(); DATA = d; store.get(s=>{ statuses = s||{}; renderHome(); }); })
+  .catch(()=>{ app.innerHTML = '<div class="empty"><div class="big">⚠️</div>Не удалось загрузить данные</div>'; });
+</script>
+</body>
+</html>
