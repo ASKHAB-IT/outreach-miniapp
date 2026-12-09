@@ -206,6 +206,10 @@ input{font:inherit;color:var(--ink)}
 .st-chip.on.s3{background:var(--red-soft);color:var(--red-ink);box-shadow:0 0 0 1.5px var(--red-ink) inset}
 .st-chip.on.s4{background:var(--money);color:#fff}
 .stat.red b{color:var(--danger)}
+.stat.orange b{color:var(--warn-ink)}
+.stat.blue b{color:var(--blue-ink)}
+.stats.two{grid-template-columns:repeat(2,1fr);margin-top:-2px}
+.stats .stat{min-height:96px;display:flex;flex-direction:column;justify-content:space-between}
 .stat.green b{color:var(--money)}
 .row{display:flex;align-items:center;gap:8px;margin-top:12px}
 .field{flex:1;min-width:0;background:var(--bg);border-radius:14px;padding:10px 12px}
@@ -596,6 +600,8 @@ function renderHome(back){
   const all = list.flatMap(c=>c.businesses);
   const refused = all.filter(b => statuses[b.id] === 3).length;
   const won = all.filter(b => statuses[b.id] === 4).length;
+  const ignored = all.filter(b => statuses[b.id] === 1).length;   // написал, но пока не ответили
+  const replied = all.filter(b => statuses[b.id] === 2).length;
   app.innerHTML = `
     <div class="screen ${back?'back':''}">
       <div class="hero rise hero-row"><div><small>${fmtDate(new Date())}</small><h1>Мои клиенты</h1></div>
@@ -605,7 +611,10 @@ function renderHome(back){
       ${all.length ? `<div class="stats">
         <div class="stat rise" style="--i:3"><b>${all.length}</b><span>бизнесов</span></div>
         <div class="stat rise ${refused?'red':''}" style="--i:3"><b>${refused}</b><span>${plural(refused,'отказ','отказа','отказов')}</span></div>
-        <div class="stat rise ${won?'green':''}" style="--i:3"><b>${won}</b><span>приняли заказ</span></div></div>` : ''}
+        <div class="stat rise ${won?'green':''}" style="--i:3"><b>${won}</b><span>приняли заказ</span></div></div>
+      <div class="stats two">
+        <div class="stat rise ${ignored?'orange':''}" style="--i:4"><b>${ignored}</b><span>игнор</span></div>
+        <div class="stat rise ${replied?'blue':''}" style="--i:4"><b>${replied}</b><span>ответили</span></div></div>` : ''}
       ${list.length ? list.map((c,i)=>{
         const n = c.businesses.length, d = c.businesses.filter(b=>(statuses[b.id]||0)>0).length;
         return `<button class="coll rise" style="--i:${Math.min(i+4,10)}" data-coll="${esc(c.id)}">
