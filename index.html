@@ -194,6 +194,19 @@ input{font:inherit;color:var(--ink)}
 .status.s2{background:var(--blue-soft);color:var(--blue-ink)}
 .status.s3{background:var(--red-soft);color:var(--red-ink)}
 .status:active{transform:scale(.92)}
+.status.s4{background:var(--money-soft);color:var(--money-ink)}
+.biz.won{box-shadow:0 0 0 2px var(--money) inset,var(--shadow)}
+/* выбор статуса в один тап */
+.st-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.st-chip{padding:8px 12px;border-radius:999px;background:var(--bg);color:var(--muted);font-size:12.5px;font-weight:800;transition:background .25s,color .25s,transform .15s,box-shadow .25s}
+.st-chip:active{transform:scale(.92)}
+.st-chip.on.s0{background:var(--line);color:var(--ink)}
+.st-chip.on.s1{background:var(--accent-soft);color:var(--accent-ink);box-shadow:0 0 0 1.5px var(--accent) inset}
+.st-chip.on.s2{background:var(--blue-soft);color:var(--blue-ink);box-shadow:0 0 0 1.5px var(--blue-ink) inset}
+.st-chip.on.s3{background:var(--red-soft);color:var(--red-ink);box-shadow:0 0 0 1.5px var(--red-ink) inset}
+.st-chip.on.s4{background:var(--money);color:#fff}
+.stat.red b{color:var(--danger)}
+.stat.green b{color:var(--money)}
 .row{display:flex;align-items:center;gap:8px;margin-top:12px}
 .field{flex:1;min-width:0;background:var(--bg);border-radius:14px;padding:10px 12px}
 .field label{display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
@@ -208,9 +221,12 @@ input{font:inherit;color:var(--ink)}
 .gaps{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .gap{background:var(--warn-soft);color:var(--warn-ink);font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px}
 .pitch{margin-top:12px;background:linear-gradient(180deg,var(--pitch-a),var(--pitch-b));border:1px solid var(--line);border-radius:16px;padding:14px}
-.pitch label{display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.pitch label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
 .pitch p{margin:0;font-size:14.5px;line-height:1.55;white-space:pre-wrap;max-height:110px;overflow:hidden;transition:max-height .5s cubic-bezier(.2,.8,.2,1);-webkit-mask-image:linear-gradient(#000 70%,transparent)}
 .pitch.open p{max-height:900px;-webkit-mask-image:none}
+.pitch .edit{font-size:12px;font-weight:800;color:var(--accent-ink);text-transform:none;letter-spacing:0;padding:4px 8px;margin:-4px -6px -4px 0;border-radius:8px}
+.pitch .edited{color:var(--accent-ink);text-transform:none;letter-spacing:0;font-weight:700}
+textarea.input{min-height:260px;resize:vertical;font-size:15px;font-weight:500;line-height:1.5}
 .pitch .more{margin-top:8px;font-size:13px;font-weight:700;color:var(--accent-ink)}
 .actions{display:grid;grid-template-columns:1fr auto auto;gap:8px;margin-top:12px}
 
@@ -323,7 +339,9 @@ function initTelegram(){
   if (tg.BackButton) tg.BackButton.onClick(goBack);
 }
 
-const STATUSES = ['Не писал','Написал','Ответил','Отказ'];
+const STATUSES = ['Не писал','Написал','Ответил','Отказ','Приняли заказ'];
+let pitches = {};                // id бизнеса → свой (отредактированный) текст
+const pitchOf = b => (pitches[b.id] != null ? pitches[b.id] : b.pitch) || '';
 const EMOJIS = ['📁','☕️','🍔','🍰','💇‍♀️','💅','🏗️','🛠️','🚗','🏥','🛍️','🏠','🎓','💪'];
 const PERIODS = [['today','Сегодня'],['week','Неделя'],['month','Месяц'],['all','Всё время']];
 const app = document.getElementById('app');
@@ -471,7 +489,8 @@ const save = {
   statuses: ()=>cloud.setJSON('statuses', statuses),
   colls: ()=>cloud.setJSON('colls', colls),
   deals: ()=>cloud.setJSON('deals', deals),
-  settings: ()=>cloud.setJSON('settings', settings)
+  settings: ()=>cloud.setJSON('settings', settings),
+  pitches: ()=>cloud.setJSON('pitches', pitches)
 };
 
 /* ---------- подборки: созданные тобой + бизнесы, которые добавил Claude (совпадают по названию) ---------- */
@@ -575,8 +594,8 @@ function renderHome(back){
   screen = 'home'; current = null; setBack(false);
   const list = collections();
   const all = list.flatMap(c=>c.businesses);
-  const sent = all.filter(b => (statuses[b.id]||0) > 0).length;
-  const replied = all.filter(b => statuses[b.id] === 2).length;
+  const refused = all.filter(b => statuses[b.id] === 3).length;
+  const won = all.filter(b => statuses[b.id] === 4).length;
   app.innerHTML = `
     <div class="screen ${back?'back':''}">
       <div class="hero rise hero-row"><div><small>${fmtDate(new Date())}</small><h1>Мои клиенты</h1></div>
@@ -585,8 +604,8 @@ function renderHome(back){
       <div class="section-head rise" style="--i:2"><h3>Подборки</h3><button class="plusbtn" data-new-coll aria-label="Новая подборка">${I.plus}</button></div>
       ${all.length ? `<div class="stats">
         <div class="stat rise" style="--i:3"><b>${all.length}</b><span>бизнесов</span></div>
-        <div class="stat rise" style="--i:3"><b>${sent}</b><span>написал</span></div>
-        <div class="stat rise" style="--i:3"><b>${replied}</b><span>ответили</span></div></div>` : ''}
+        <div class="stat rise ${refused?'red':''}" style="--i:3"><b>${refused}</b><span>${plural(refused,'отказ','отказа','отказов')}</span></div>
+        <div class="stat rise ${won?'green':''}" style="--i:3"><b>${won}</b><span>приняли заказ</span></div></div>` : ''}
       ${list.length ? list.map((c,i)=>{
         const n = c.businesses.length, d = c.businesses.filter(b=>(statuses[b.id]||0)>0).length;
         return `<button class="coll rise" style="--i:${Math.min(i+4,10)}" data-coll="${esc(c.id)}">
@@ -616,7 +635,7 @@ function renderCollection(id){
       ${n ? `
       <div class="search">${I.search}<input id="q" placeholder="Поиск по названию" value="${esc(query)}"></div>
       <div class="filters">
-        ${[['all','Все'],['0','Не писал'],['1','Написал'],['2','Ответил'],['3','Отказ']].map(([k,l])=>`<button class="chip ${filter===k?'on':''}" data-filter="${k}">${l}</button>`).join('')}
+        ${[['all','Все'],['0','Не писал'],['1','Написал'],['2','Ответил'],['3','Отказ'],['4','Приняли заказ']].map(([k,l])=>`<button class="chip ${filter===k?'on':''}" data-filter="${k}">${l}</button>`).join('')}
       </div>
       <div id="list"></div>` : `
       <div class="empty rise"><div class="big">📭</div>Подборка пока пустая.<br>Пришли Claude ссылки с Яндекс.Карт и напиши:<br><b style="color:var(--ink)">«добавь в подборку „${esc(c.title)}“»</b></div>`}
@@ -635,15 +654,17 @@ function renderList(){
   if (!items.length){ list.innerHTML = `<div class="empty"><div class="big">🔍</div>Ничего не найдено</div>`; return; }
   list.innerHTML = items.map((b,i)=>{
     const s = statuses[b.id]||0, wa = digits(b.phone);
-    return `<article class="biz rise ${s===3?'done':''}" style="--i:${Math.min(i,8)}" data-id="${esc(b.id)}">
+    const text = pitchOf(b), edited = pitches[b.id] != null;
+    return `<article class="biz rise ${s===3?'done':''} ${s===4?'won':''}" style="--i:${Math.min(i,8)}" data-id="${esc(b.id)}">
       <div class="biz-head"><div class="grow">
         <div class="biz-name">${esc(b.name)}</div>
         <div class="biz-meta">${b.category?`<span>${esc(b.category)}</span>`:''}${b.rating?`<span><span class="star">★</span> ${esc(b.rating)}${b.reviews?` · ${esc(b.reviews)} отз.`:''}</span>`:''}${b.address?`<span>${esc(b.address)}</span>`:''}</div>
-      </div><button class="status s${s}" data-status>${STATUSES[s]}</button></div>
+      </div></div>
+      <div class="st-row">${STATUSES.map((l,k)=>`<button class="st-chip s${k} ${k===s?'on':''}" data-set-status="${k}">${k===4?'✅ ':''}${l}</button>`).join('')}</div>
       <div class="row"><div class="field"><label>Название</label><div>${esc(b.name)}</div></div>${copyBtn('name','Скопировать название')}</div>
       <div class="row"><div class="field"><label>Телефон</label><div>${esc(b.phone||'—')}</div></div>${b.phone?copyBtn('phone','Скопировать номер'):''}</div>
       ${(b.gaps&&b.gaps.length)?`<div class="gaps">${b.gaps.map(g=>`<span class="gap">${esc(g)}</span>`).join('')}</div>`:''}
-      <div class="pitch"><label>Что написать</label><p>${esc(b.pitch)}</p>${b.pitch&&b.pitch.length>220?'<button class="more" data-more>Показать полностью</button>':''}</div>
+      <div class="pitch"><label><span>Что написать${edited?' · <span class="edited">изменён</span>':''}</span><button class="edit" data-edit>✏️ Изменить</button></label><p>${esc(text)}</p>${text.length>220?'<button class="more" data-more>Показать полностью</button>':''}</div>
       <div class="actions">
         <button class="btn primary" data-copy="pitch">Скопировать текст</button>
         ${wa?`<a class="btn ghost wa" href="https://wa.me/${wa}" data-ext aria-label="Открыть WhatsApp">${I.wa}</a>`:'<span></span>'}
@@ -761,6 +782,40 @@ function sheetNewCollection(){
     };
     btn.onclick = create;
     t.addEventListener('keydown', e=>{ if(e.key==='Enter') create(); });
+  });
+}
+
+function setStatus(b, bcard, s){
+  statuses[b.id] = s; save.statuses();
+  bcard.querySelectorAll('[data-set-status]').forEach(c=>c.classList.toggle('on', +c.dataset.setStatus===s));
+  bcard.classList.toggle('done', s===3); bcard.classList.toggle('won', s===4);
+  // если включён фильтр и бизнес из него выпал — плавно убираем карточку
+  if (filter!=='all' && String(s)!==filter){
+    bcard.style.transition='opacity .3s,transform .3s'; bcard.style.opacity='0'; bcard.style.transform='scale(.97)';
+    setTimeout(renderList, 320);
+  }
+}
+
+function sheetEditPitch(b){
+  const edited = pitches[b.id] != null;
+  openSheet(`
+    <h3>Текст для ${esc(b.name)}</h3>
+    <p class="hint">Твоя версия сохранится и будет копироваться вместо исходной.</p>
+    <textarea class="input" id="pt">${esc(pitchOf(b))}</textarea>
+    <div class="btns">
+      <button class="btn primary wide" data-save>Сохранить</button>
+      ${edited?'<button class="btn soft wide" data-reset>Вернуть исходный текст</button>':''}
+    </div>`,
+  sh=>{
+    const ta = sh.querySelector('#pt');
+    sh.querySelector('[data-save]').onclick = ()=>{
+      const v = ta.value.trim();
+      if (!v){ toast('Текст пустой'); return; }
+      if (v === (b.pitch||'').trim()) delete pitches[b.id]; else pitches[b.id] = v;
+      save.pitches(); notify('success'); closeSheet(); toast('Текст сохранён'); renderList();
+    };
+    const r = sh.querySelector('[data-reset]');
+    if (r) r.onclick = ()=>{ delete pitches[b.id]; save.pitches(); closeSheet(); toast('Вернул исходный текст'); renderList(); };
   });
 }
 
@@ -983,18 +1038,18 @@ app.addEventListener('click', async e=>{
     const p = bcard.querySelector('.pitch'); p.classList.toggle('open');
     t.textContent = p.classList.contains('open') ? 'Свернуть' : 'Показать полностью'; return;
   }
-  const st = t.closest('[data-status]');
+  const st = t.closest('[data-set-status]');
   if (st){
-    const s = ((statuses[b.id]||0)+1) % STATUSES.length;
-    statuses[b.id] = s; save.statuses(); haptic('medium');
-    st.className = 'status s'+s; st.textContent = STATUSES[s];
-    bcard.classList.toggle('done', s===3);
+    const s = +st.dataset.setStatus;
+    if ((statuses[b.id]||0) === s) return;
+    setStatus(b, bcard, s); s===4 ? notify('success') : haptic('medium');
     return;
   }
+  if (t.closest('[data-edit]')){ haptic(); return sheetEditPitch(b); }
   const cp = t.closest('[data-copy]');
   if (cp){
     const key = cp.dataset.copy;
-    const ok = await copyText(b[key] || '');
+    const ok = await copyText(key==='pitch' ? pitchOf(b) : (b[key] || ''));
     notify(ok?'success':'error');
     toast(ok ? ({name:'Название скопировано',phone:'Номер скопирован',pitch:'Текст скопирован'}[key]) : 'Не удалось скопировать');
     if (ok){
@@ -1002,6 +1057,8 @@ app.addEventListener('click', async e=>{
       const orig = cp.classList.contains('btn') ? cp.textContent : null;
       if (orig) cp.textContent = 'Скопировано ✓';
       setTimeout(()=>{ cp.classList.remove('copied'); if(orig) cp.textContent = orig; }, 1400);
+      // скопировал текст → скорее всего сейчас напишешь: сразу отмечаем «Написал»
+      if (key==='pitch' && !(statuses[b.id]||0)){ setStatus(b, bcard, 1); setTimeout(()=>toast('Отмечено: «Написал»'), 1500); }
     }
   }
 });
@@ -1032,10 +1089,10 @@ async function decrypt(enc, password){
 
 async function openWith(d){
   DATA = d;
-  const [s, c, dl, st] = await Promise.all([
+  const [s, c, dl, st, pt] = await Promise.all([
     cloud.getJSON('statuses', {}), cloud.getJSON('colls', {list:[],hidden:[]}),
-    cloud.getJSON('deals', []), cloud.getJSON('settings', {showDate:true})]);
-  statuses = s || {}; colls = {list:[], hidden:[], ...(c||{})}; deals = Array.isArray(dl) ? dl : []; settings = {showDate:true, ...(st||{})};
+    cloud.getJSON('deals', []), cloud.getJSON('settings', {showDate:true}), cloud.getJSON('pitches', {})]);
+  statuses = s || {}; colls = {list:[], hidden:[], ...(c||{})}; deals = Array.isArray(dl) ? dl : []; settings = {showDate:true, ...(st||{})}; pitches = pt || {};
   if (settings.theme && settings.theme !== curTheme()) applyTheme(settings.theme);
   renderHome();
 }
