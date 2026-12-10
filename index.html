@@ -211,6 +211,23 @@ input{font:inherit;color:var(--ink)}
 .stat.orange b{color:var(--warn-ink)}
 .stat.blue b{color:var(--blue-ink)}
 .stats.two{grid-template-columns:repeat(2,1fr);margin-top:-2px}
+button.stat{font:inherit;color:inherit;text-align:left;width:100%;transition:transform .15s}
+button.stat:active{transform:scale(.96)}
+.head-btns{display:flex;align-items:center;gap:12px}
+/* сводка статусов на карточке подборки */
+.coll .sbar{display:flex;height:6px;background:var(--line);border-radius:6px;margin-top:10px;overflow:hidden;gap:2px}
+.coll .sbar i{display:block;height:100%;width:0;transition:width .9s cubic-bezier(.2,.8,.2,1) .2s}
+.coll .sbar .k1{background:var(--warn-ink)}.coll .sbar .k2{background:var(--blue-ink)}.coll .sbar .k3{background:var(--danger)}.coll .sbar .k4{background:var(--money)}
+.coll .legend{display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:6px;font-size:12px;font-weight:700;color:var(--muted)}
+.coll .legend span{display:inline-flex;align-items:center;gap:5px}
+.coll .legend span::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.coll .legend .k1{color:var(--warn-ink)}.coll .legend .k2{color:var(--blue-ink)}.coll .legend .k3{color:var(--red-ink)}.coll .legend .k4{color:var(--money-ink)}
+/* завершённая подборка */
+.coll.finished{opacity:.5}
+.coll.finished .t{text-decoration:line-through;text-decoration-thickness:2px}
+.coll .fin{display:inline-block;margin-top:6px;font-size:11.5px;font-weight:800;color:var(--accent-ink);background:var(--accent-soft);padding:3px 8px;border-radius:999px}
+.done-head{margin:22px 4px 10px;font-size:13px;font-weight:800;color:var(--muted);letter-spacing:.02em}
+.srctag{color:var(--accent-ink)}
 .stats .stat{min-height:96px;display:flex;flex-direction:column;justify-content:space-between}
 .stat.green b{color:var(--money)}
 .row{display:flex;align-items:center;gap:8px;margin-top:12px}
@@ -506,13 +523,22 @@ function collections(){
   const out = colls.list.map(c=>{
     const match = data.find(d => !used.has(d.id) && (d.id === c.id || norm(d.title) === norm(c.title)));
     if (match) used.add(match.id);
-    return {...c, own:true, note: match && match.note, businesses: match ? match.businesses : []};
+    return {...c, own:true, note: match && match.note, businesses: match ? match.businesses : [], done: (colls.done||{})[c.id]};
   });
   data.forEach(d=>{
     if (used.has(d.id) || colls.hidden.includes(norm(d.title))) return;
-    out.push({id:d.id, title:d.title, emoji:d.emoji, created:d.created || DATA.updated, note:d.note, own:false, businesses:d.businesses||[]});
+    out.push({id:d.id, title:d.title, emoji:d.emoji, created:d.created || DATA.updated, note:d.note, own:false, businesses:d.businesses||[], done:(colls.done||{})[d.id]});
   });
-  return out.sort((a,b)=> String(b.created||'').localeCompare(String(a.created||'')));
+  // завершённые — в конец
+  return out.sort((a,b)=> (!!a.done - !!b.done) || String(b.created||'').localeCompare(String(a.created||'')));
+}
+// сколько бизнесов в каждом статусе: [не писал, написал(игнор), ответил, отказ, приняли заказ]
+function countBy(list){ const c=[0,0,0,0,0]; list.forEach(b=>c[statuses[b.id]||0]++); return c; }
+// все бизнесы из всех подборок (без повторов) + из какой подборки каждый
+function allBusinesses(){
+  const seen = new Map();
+  collections().forEach(c=>c.businesses.forEach(b=>{ if(!seen.has(b.id)) seen.set(b.id, {b, from:c.title}); }));
+  return [...seen.values()];
 }
 
 /* ---------- доход ---------- */
@@ -599,7 +625,7 @@ function paintIncome(){
 function renderHome(back){
   screen = 'home'; current = null; setBack(false);
   const list = collections();
-  const all = list.flatMap(c=>c.businesses);
+  const all = allBusinesses().map(x=>x.b);
   const refused = all.filter(b => statuses[b.id] === 3).length;
   const won = all.filter(b => statuses[b.id] === 4).length;
   const ignored = all.filter(b => statuses[b.id] === 1).length;   // написал, но пока не ответили
@@ -609,39 +635,49 @@ function renderHome(back){
       <div class="hero rise hero-row"><div><small>${fmtDate(new Date())}</small><h1>Мои клиенты</h1></div>
         <div class="hero-btns"><button class="iconbtn themebtn" data-theme-toggle aria-label="Сменить тему">${I.sun}${I.moon}</button><button class="iconbtn" data-settings aria-label="Настройки">${I.gear}</button></div></div>
       ${incomeCardHTML()}
-      <div class="section-head rise" style="--i:2"><h3>Подборки</h3><button class="plusbtn" data-new-coll aria-label="Новая подборка">${I.plus}</button></div>
+      <div class="section-head rise" style="--i:2"><h3>Подборки</h3><div class="head-btns">${all.length?`<button class="linkbtn" data-all="all">Все бизнесы ${I.chev}</button>`:''}<button class="plusbtn" data-new-coll aria-label="Новая подборка">${I.plus}</button></div></div>
       ${all.length ? `<div class="stats">
-        <div class="stat rise" style="--i:3"><b>${all.length}</b><span>бизнесов</span></div>
-        <div class="stat rise ${refused?'red':''}" style="--i:3"><b>${refused}</b><span>${plural(refused,'отказ','отказа','отказов')}</span></div>
-        <div class="stat rise ${won?'green':''}" style="--i:3"><b>${won}</b><span>приняли заказ</span></div></div>
+        <button class="stat rise" style="--i:3" data-all="all"><b>${all.length}</b><span>бизнесов</span></button>
+        <button class="stat rise ${refused?'red':''}" style="--i:3" data-all="3"><b>${refused}</b><span>${plural(refused,'отказ','отказа','отказов')}</span></button>
+        <button class="stat rise ${won?'green':''}" style="--i:3" data-all="4"><b>${won}</b><span>приняли заказ</span></button></div>
       <div class="stats two">
-        <div class="stat rise ${ignored?'orange':''}" style="--i:4"><b>${ignored}</b><span>игнор</span></div>
-        <div class="stat rise ${replied?'blue':''}" style="--i:4"><b>${replied}</b><span>ответили</span></div></div>` : ''}
+        <button class="stat rise ${ignored?'orange':''}" style="--i:4" data-all="1"><b>${ignored}</b><span>игнор</span></button>
+        <button class="stat rise ${replied?'blue':''}" style="--i:4" data-all="2"><b>${replied}</b><span>ответили</span></button></div>` : ''}
       ${list.length ? list.map((c,i)=>{
-        const n = c.businesses.length, d = c.businesses.filter(b=>(statuses[b.id]||0)>0).length;
-        return `<button class="coll rise" style="--i:${Math.min(i+4,10)}" data-coll="${esc(c.id)}">
+        const n = c.businesses.length, k = countBy(c.businesses), d = n - k[0];
+        const LBL = [null,'игнор','ответили',plural(k[3],'отказ','отказа','отказов'),'заказ'];
+        const legend = [1,2,3,4].filter(j=>k[j]).map(j=>`<span class="k${j}">${LBL[j]} ${k[j]}</span>`).join('');
+        const head = c.done && !list[i-1]?.done ? `<div class="done-head rise" style="--i:${Math.min(i+4,10)}">Завершённые</div>` : '';
+        return `${head}<button class="coll rise ${c.done?'finished':''}" style="--i:${Math.min(i+4,10)}" data-coll="${esc(c.id)}">
           <div class="em">${esc(c.emoji||'📁')}</div>
           <div class="grow"><div class="t">${esc(c.title)}</div>
-          <div class="n">${n ? `${n} ${plural(n,'бизнес','бизнеса','бизнесов')} · написал ${d}` : 'Пока пусто'}</div>
+          <div class="n">${n ? `${n} ${plural(n,'бизнес','бизнеса','бизнесов')} · ${d ? `написал ${d}` : 'ещё никому не писал'}` : 'Пока пусто'}</div>
           ${settings.showDate && c.created ? `<div class="d">Создана ${fmtDate(c.created)}</div>` : ''}
-          ${n ? `<div class="bar"><i data-w="${Math.round(d/n*100)}"></i></div>` : ''}</div>${I.chev}
+          ${n && d ? `<div class="sbar">${[1,2,3,4].map(j=>k[j]?`<i class="k${j}" data-w="${(k[j]/n*100).toFixed(1)}"></i>`:'').join('')}</div><div class="legend">${legend}</div>` : (n ? `<div class="sbar"></div>` : '')}
+          ${c.done ? `<div class="fin">✓ Завершена ${fmtDate(c.done)}</div>` : ''}</div>${I.chev}
         </button>`;}).join('') : `<button class="addcard rise" style="--i:4" data-new-coll><b>＋</b>Создай первую подборку</button>`}
     </div>`;
   paintIncome();
-  requestAnimationFrame(()=>requestAnimationFrame(()=>app.querySelectorAll('.bar i').forEach(i=>i.style.width=i.dataset.w+'%')));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>app.querySelectorAll('.bar i,.sbar i').forEach(i=>i.style.width=i.dataset.w+'%')));
   window.scrollTo(0,0);
 }
 
 function renderCollection(id){
-  const c = collections().find(x=>x.id===id); if(!c) return renderHome(true);
+  let c;
+  if (id === '__all'){
+    const all = allBusinesses(), cs = collections().length;
+    c = {id:'__all', virtual:true, emoji:'🗂️', title:'Все бизнесы', businesses: all.map(x=>x.b),
+         src: Object.fromEntries(all.map(x=>[x.b.id, x.from])), sub:`из ${cs} ${plural(cs,'подборки','подборок','подборок')}`};
+  } else c = collections().find(x=>x.id===id);
+  if(!c) return renderHome(true);
   screen = 'coll'; current = c; setBack(true);
   const n = c.businesses.length;
   app.innerHTML = `
     <div class="screen">
       <div class="topbar">
         <button class="iconbtn" data-back aria-label="Назад">${I.back}</button>
-        <div class="grow"><h2>${esc(c.emoji||'')} ${esc(c.title)}</h2><div class="sub">${n} ${plural(n,'бизнес','бизнеса','бизнесов')}${settings.showDate&&c.created?` · ${fmtDate(c.created)}`:''}</div></div>
-        <button class="iconbtn" data-coll-menu aria-label="Ещё">${I.dots}</button>
+        <div class="grow"><h2>${esc(c.emoji||'')} ${esc(c.title)}</h2><div class="sub">${n} ${plural(n,'бизнес','бизнеса','бизнесов')}${c.sub?` ${c.sub}`:''}${settings.showDate&&c.created?` · ${fmtDate(c.created)}`:''}${c.done?' · ✓ завершена':''}</div></div>
+        ${c.virtual ? '' : `<button class="iconbtn" data-coll-menu aria-label="Ещё">${I.dots}</button>`}
       </div>
       ${n ? `
       <div class="search">${I.search}<input id="q" placeholder="Поиск по названию" value="${esc(query)}"></div>
@@ -653,6 +689,9 @@ function renderCollection(id){
     </div>`;
   const q = document.getElementById('q');
   if (q) { q.addEventListener('input', e=>{ query = e.target.value; renderList(); }); renderList(); }
+  // выбранный фильтр может быть за краем ряда — подкручиваем к нему
+  const on = app.querySelector('.filters .chip.on');
+  if (on) on.parentElement.scrollLeft = on.offsetLeft - on.parentElement.offsetLeft - 16;
   window.scrollTo(0,0);
 }
 
@@ -669,7 +708,7 @@ function renderList(){
     return `<article class="biz rise ${s===3?'done':''} ${s===4?'won':''}" style="--i:${Math.min(i,8)}" data-id="${esc(b.id)}">
       <div class="biz-head"><div class="grow">
         <div class="biz-name">${esc(b.name)}</div>
-        <div class="biz-meta">${b.category?`<span>${esc(b.category)}</span>`:''}${b.rating?`<span><span class="star">★</span> ${esc(b.rating)}${b.reviews?` · ${esc(b.reviews)} отз.`:''}</span>`:''}${b.address?`<span>${esc(b.address)}</span>`:''}</div>
+        <div class="biz-meta">${b.category?`<span>${esc(b.category)}</span>`:''}${b.rating?`<span><span class="star">★</span> ${esc(b.rating)}${b.reviews?` · ${esc(b.reviews)} отз.`:''}</span>`:''}${b.address?`<span>${esc(b.address)}</span>`:''}${current.src?`<span class="srctag">📁 ${esc(current.src[b.id]||'')}</span>`:''}</div>
       </div></div>
       <div class="st-row">${STATUSES.map((l,k)=>`<button class="st-chip s${k} ${k===s?'on':''}" data-set-status="${k}">${k===4?'✅ ':''}${l}</button>`).join('')}</div>
       <div class="row"><div class="field"><label>Название</label><div>${esc(b.name)}</div></div>${copyBtn('name','Скопировать название')}</div>
@@ -993,15 +1032,27 @@ app.addEventListener('click', async e=>{
     return paintIncome();
   }
 
+  const al = t.closest('[data-all]');
+  if (al){ haptic(); query=''; filter=al.dataset.all; return renderCollection('__all'); }
+
   const coll = t.closest('[data-coll]');
   if (coll){ haptic(); query=''; filter='all'; return renderCollection(coll.dataset.coll); }
 
   if (t.closest('[data-coll-menu]') && current){
     const c = current;
     return openSheet(`<h3>${esc(c.emoji||'')} ${esc(c.title)}</h3><p class="hint">${c.created?`Создана ${fmtDate(c.created)}`:''}</p>
-      <div class="btns"><button class="btn danger wide" data-del>Удалить подборку</button><button class="btn soft wide" data-cancel>Отмена</button></div>`,
+      <div class="btns">${c.done
+          ? `<button class="btn soft wide" data-finish>↩︎ Вернуть в работу</button>`
+          : `<button class="btn primary wide" data-finish>✓ Завершить подборку</button>`}
+        <button class="btn danger wide" data-del>Удалить подборку</button><button class="btn soft wide" data-cancel>Отмена</button></div>`,
       sh=>{
         sh.querySelector('[data-cancel]').onclick = ()=>closeSheet();
+        sh.querySelector('[data-finish]').onclick = ()=>{
+          colls.done = colls.done || {};
+          if (c.done) delete colls.done[c.id]; else colls.done[c.id] = todayISO();
+          save.colls(); notify('success'); closeSheet(true);
+          toast(c.done ? 'Подборка снова в работе' : 'Подборка завершена ✓'); renderHome(true);
+        };
         sh.querySelector('[data-del]').onclick = ()=>{
           closeSheet(true);
           confirmSheet('Удалить подборку?', c.businesses.length ? `В ней ${c.businesses.length} ${plural(c.businesses.length,'бизнес','бизнеса','бизнесов')} — они скроются из приложения.` : 'Подборка пустая.', 'Удалить', ()=>{
